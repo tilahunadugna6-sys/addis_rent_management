@@ -1,7 +1,6 @@
 from datetime import datetime
 from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import relationship
-
 from app.database import Base
 
 
@@ -16,7 +15,12 @@ class User(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
     properties = relationship("Property", back_populates="owner", cascade="all, delete-orphan")
-    rental_requests = relationship("RentalRequest", back_populates="tenant", cascade="all, delete-orphan")
+    rental_requests = relationship(
+        "RentalRequest",
+        back_populates="tenant",
+        foreign_keys="[RentalRequest.tenant_id]",
+        cascade="all, delete-orphan",
+    )
 
 
 class Property(Base):
@@ -54,3 +58,4 @@ class RentalRequest(Base):
     created_at = Column(DateTime, default=datetime.utcnow)
 
     property = relationship("Property", back_populates="rental_requests")
+    tenant = relationship("User", back_populates="rental_requests", foreign_keys=[tenant_id])

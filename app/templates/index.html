@@ -3,10 +3,470 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AddisRent</title>
+  <title>AddisRent — Addis Ababa House Rental</title>
+  <style>
+    :root {
+      --bg: #f6f7f9;
+      --card: #ffffff;
+      --text: #18202c;
+      --muted: #5b6778;
+      --accent: #0f766e;
+      --accent-hover: #115e59;
+      --border: #dce2ea;
+      --danger: #b91c1c;
+      --ok: #15803d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    header h1 { margin: 0; font-size: 1.25rem; color: var(--accent); }
+    .auth-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .container { max-width: 1060px; margin: 20px auto; padding: 0 16px; display: grid; gap: 18px; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .filters {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      align-items: end;
+    }
+    label { display: block; font-size: 0.82rem; color: var(--muted); margin-bottom: 4px; }
+    input, select, textarea, button {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      font-size: 0.92rem;
+      font-family: inherit;
+    }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button:hover { background: var(--accent-hover); }
+    button.secondary { background: #e2e8f0; color: var(--text); }
+    button.secondary:hover { background: #cbd5e1; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 14px;
+    }
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      background: var(--card);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .price { font-size: 1.08rem; font-weight: 700; color: var(--accent); }
+    .meta { font-size: 0.85rem; color: var(--muted); }
+    .status { font-size: 0.88rem; min-height: 20px; }
+    .ok { color: var(--ok); }
+    .err { color: var(--danger); }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 50;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 18px;
+      width: 100%;
+      max-width: 440px;
+      display: grid;
+      gap: 10px;
+    }
+    .req-item {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: center;
+    }
+    .row-actions { display: flex; gap: 6px; }
+    .row-actions button { width: auto; padding: 6px 10px; font-size: 0.82rem; }
+  </style>
 </head>
 <body>
-  <h1>AddisRent — Addis Ababa House Rental Management</h1>
-  <p>API docs: <a href="/docs">/docs</a></p>
+  <header>
+    <h1>AddisRent</h1>
+    <div class="auth-bar" id="authBar">
+      <input id="loginPhone" type="text" placeholder="Phone (+2519...)" style="width:150px" />
+      <input id="loginPassword" type="password" placeholder="Password" style="width:130px" />
+      <button type="button" onclick="login()" style="width:auto">Log in</button>
+      <button type="button" class="secondary" onclick="openAuthModal()" style="width:auto">Register</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="status" id="globalStatus"></div>
+
+    <section class="panel">
+      <form class="filters" onsubmit="event.preventDefault(); loadProperties();">
+        <div>
+          <label for="fSubCity">Sub-city</label>
+          <select id="fSubCity">
+            <option value="">All</option>
+            <option value="kirkos">Kirkos</option>
+            <option value="bole">Bole</option>
+            <option value="yeka">Yeka</option>
+            <option value="lideta">Lideta</option>
+            <option value="arada">Arada</option>
+            <option value="addis ketema">Addis Ketema</option>
+          </select>
+        </div>
+        <div>
+          <label for="fType">Property type</label>
+          <input id="fType" type="text" placeholder="e.g. service one room" />
+        </div>
+        <div>
+          <label for="fMaxRent">Max rent (ETB)</label>
+          <input id="fMaxRent" type="number" min="0" step="500" placeholder="7000" />
+        </div>
+        <div>
+          <button type="submit">Filter</button>
+        </div>
+      </form>
+    </section>
+
+    <section>
+      <h2 style="margin:0 0 10px; font-size:1.05rem;">Available Properties</h2>
+      <div class="grid" id="propertiesGrid"></div>
+    </section>
+
+    <section class="panel" id="requestsSection" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <h2 style="margin:0; font-size:1.05rem;">Rental Requests</h2>
+        <button type="button" class="secondary" onclick="loadRequests()" style="width:auto">Refresh</button>
+      </div>
+      <div id="requestsList"></div>
+    </section>
+  </main>
+
+  <!-- Register Modal -->
+  <div class="modal-backdrop" id="authModal">
+    <div class="modal">
+      <h3 style="margin:0;">Create Account</h3>
+      <div>
+        <label for="regName">Full name</label>
+        <input id="regName" type="text" required />
+      </div>
+      <div>
+        <label for="regPhone">Phone</label>
+        <input id="regPhone" type="text" placeholder="+2519..." required />
+      </div>
+      <div>
+        <label for="regPassword">Password</label>
+        <input id="regPassword" type="password" required />
+      </div>
+      <div>
+        <label for="regRole">Role</label>
+        <select id="regRole">
+          <option value="tenant">Tenant</option>
+          <option value="landlord">Landlord</option>
+        </select>
+      </div>
+      <div class="row-actions" style="justify-content:flex-end; margin-top:6px;">
+        <button type="button" class="secondary" onclick="closeAuthModal()">Cancel</button>
+        <button type="button" onclick="registerUser()">Register</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rental Request Modal -->
+  <div class="modal-backdrop" id="requestModal">
+    <div class="modal">
+      <h3 style="margin:0;" id="reqModalTitle">Request Rental</h3>
+      <input type="hidden" id="reqPropertyId" />
+      <div>
+        <label for="reqName">Your name</label>
+        <input id="reqName" type="text" required />
+      </div>
+      <div>
+        <label for="reqPhone">Your phone</label>
+        <input id="reqPhone" type="text" placeholder="+2519..." required />
+      </div>
+      <div>
+        <label for="reqMoveIn">Move-in date</label>
+        <input id="reqMoveIn" type="date" required />
+      </div>
+      <div>
+        <label for="reqMessage">Message (optional)</label>
+        <textarea id="reqMessage" rows="3"></textarea>
+      </div>
+      <div class="row-actions" style="justify-content:flex-end; margin-top:6px;">
+        <button type="button" class="secondary" onclick="closeRequestModal()">Cancel</button>
+        <button type="button" onclick="submitRentalRequest()">Send Request</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const TOKEN_KEY = "addisrent_token";
+    const USER_KEY = "addisrent_user";
+
+    function getToken() { return localStorage.getItem(TOKEN_KEY) || ""; }
+    function getUser() {
+      try { return JSON.parse(localStorage.getItem(USER_KEY) || "null"); }
+      catch { return null; }
+    }
+
+    function setStatus(msg, isError = false) {
+      const el = document.getElementById("globalStatus");
+      el.textContent = msg;
+      el.className = "status " + (isError ? "err" : "ok");
+    }
+
+    function renderAuthBar() {
+      const user = getUser();
+      const bar = document.getElementById("authBar");
+      const reqSection = document.getElementById("requestsSection");
+      if (getToken() && user) {
+        bar.innerHTML = `
+          <span class="meta">Signed in as <strong>${escapeHtml(user.full_name || user.phone)}</strong> (${escapeHtml(user.role || "")})</span>
+          <button type="button" class="secondary" onclick="logout()" style="width:auto">Log out</button>
+        `;
+        reqSection.style.display = "block";
+        loadRequests();
+      } else {
+        bar.innerHTML = `
+          <input id="loginPhone" type="text" placeholder="Phone (+2519...)" style="width:150px" />
+          <input id="loginPassword" type="password" placeholder="Password" style="width:130px" />
+          <button type="button" onclick="login()" style="width:auto">Log in</button>
+          <button type="button" class="secondary" onclick="openAuthModal()" style="width:auto">Register</button>
+        `;
+        reqSection.style.display = "none";
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    async function login() {
+      const phone = document.getElementById("loginPhone").value.trim();
+      const password = document.getElementById("loginPassword").value;
+      try {
+        const res = await fetch("/api/auth/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ phone, password })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Login failed");
+        localStorage.setItem(TOKEN_KEY, data.access_token);
+        localStorage.setItem(USER_KEY, JSON.stringify(data.user || { phone }));
+        setStatus("Logged in.");
+        renderAuthBar();
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    }
+
+    async function registerUser() {
+      const payload = {
+        full_name: document.getElementById("regName").value.trim(),
+        phone: document.getElementById("regPhone").value.trim(),
+        password: document.getElementById("regPassword").value,
+        role: document.getElementById("regRole").value
+      };
+      try {
+        const res = await fetch("/api/auth/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Registration failed");
+        if (data.access_token) {
+          localStorage.setItem(TOKEN_KEY, data.access_token);
+          localStorage.setItem(USER_KEY, JSON.stringify(data.user || payload));
+        }
+        closeAuthModal();
+        setStatus("Account created.");
+        renderAuthBar();
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem(TOKEN_KEY);
+      localStorage.removeItem(USER_KEY);
+      setStatus("Logged out.");
+      renderAuthBar();
+    }
+
+    function openAuthModal() { document.getElementById("authModal").classList.add("open"); }
+    function closeAuthModal() { document.getElementById("authModal").classList.remove("open"); }
+
+    function openRequestModal(propertyId, title) {
+      if (!getToken()) {
+        setStatus("Please log in first to send a rental request.", true);
+        return;
+      }
+      const user = getUser();
+      document.getElementById("reqPropertyId").value = propertyId;
+      document.getElementById("reqModalTitle").textContent = "Request: " + title;
+      document.getElementById("reqName").value = user?.full_name || "";
+      document.getElementById("reqPhone").value = user?.phone || "";
+      document.getElementById("requestModal").classList.add("open");
+    }
+
+    function closeRequestModal() { document.getElementById("requestModal").classList.remove("open"); }
+
+    async function loadProperties() {
+      const params = new URLSearchParams();
+      const subCity = document.getElementById("fSubCity").value.trim();
+      const propType = document.getElementById("fType").value.trim();
+      const maxRent = document.getElementById("fMaxRent").value.trim();
+      if (subCity) params.set("sub_city", subCity);
+      if (propType) params.set("property_type", propType);
+      if (maxRent) params.set("max_rent", maxRent);
+
+      const grid = document.getElementById("propertiesGrid");
+      grid.innerHTML = "<p class='meta'>Loading...</p>";
+      try {
+        const res = await fetch("/api/properties?" + params.toString());
+        const items = await res.json();
+        if (!res.ok) throw new Error(items.detail || "Failed to load properties");
+        if (!items.length) {
+          grid.innerHTML = "<p class='meta'>No properties match those filters.</p>";
+          return;
+        }
+        grid.innerHTML = items.map(p => `
+          <article class="card">
+            <div class="price">${Number(p.monthly_rent_etb).toLocaleString()} ETB / mo</div>
+            <strong>${escapeHtml(p.title)}</strong>
+            <div class="meta">${escapeHtml(p.sub_city)} · ${escapeHtml(p.area)} · ${escapeHtml(p.property_type)}</div>
+            <div class="meta">Bedrooms: ${escapeHtml(p.bedrooms)} · Landlord: ${escapeHtml(p.landlord_name)}</div>
+            <p style="margin:0; font-size:0.9rem;">${escapeHtml(p.description || "")}</p>
+            <button type="button" onclick="openRequestModal(${p.id}, '${escapeHtml(p.title)}')">Request Rental</button>
+          </article>
+        `).join("");
+      } catch (err) {
+        grid.innerHTML = `<p class="err">${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    async function submitRentalRequest() {
+      const payload = {
+        property_id: Number(document.getElementById("reqPropertyId").value),
+        tenant_name: document.getElementById("reqName").value.trim(),
+        tenant_phone: document.getElementById("reqPhone").value.trim(),
+        move_in_date: document.getElementById("reqMoveIn").value,
+        message: document.getElementById("reqMessage").value.trim() || null
+      };
+      try {
+        const res = await fetch("/api/requests", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + getToken()
+          },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Could not send request");
+        closeRequestModal();
+        setStatus("Rental request submitted.");
+        loadRequests();
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    }
+
+    async function loadRequests() {
+      const list = document.getElementById("requestsList");
+      try {
+        const res = await fetch("/api/requests", {
+          headers: { "Authorization": "Bearer " + getToken() }
+        });
+        const items = await res.json();
+        if (!res.ok) throw new Error(items.detail || "Could not load requests");
+        if (!items.length) {
+          list.innerHTML = "<p class='meta'>No rental requests yet.</p>";
+          return;
+        }
+        const user = getUser();
+        const isLandlord = user?.role === "landlord";
+        list.innerHTML = items.map(r => `
+          <div class="req-item">
+            <div>
+              <strong>${escapeHtml(r.property_title || "Property #" + r.property_id)}</strong>
+              <div class="meta">Tenant: ${escapeHtml(r.tenant_name)} (${escapeHtml(r.tenant_phone)}) · Move-in: ${escapeHtml(r.move_in_date)} · Status: <strong>${escapeHtml(r.status)}</strong></div>
+            </div>
+            <div class="row-actions">
+              ${isLandlord ? `
+                <button type="button" onclick="updateStatus(${r.id}, 'Approved')">Approve</button>
+                <button type="button" class="secondary" onclick="updateStatus(${r.id}, 'Rejected')">Reject</button>
+              ` : ""}
+            </div>
+          </div>
+        `).join("");
+      } catch (err) {
+        list.innerHTML = `<p class="err">${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    async function updateStatus(requestId, status) {
+      try {
+        const res = await fetch(`/api/requests/${requestId}`, {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": "Bearer " + getToken()
+          },
+          body: JSON.stringify({ status })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.detail || "Update failed");
+        setStatus(`Request #${requestId} marked ${status}.`);
+        loadRequests();
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    }
+
+    renderAuthBar();
+    loadProperties();
+  </script>
 </body>
 </html>

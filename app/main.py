@@ -255,9 +255,13 @@ def list_requests(
         return (
             db.query(RentalRequest)
             .join(Property, RentalRequest.property_id == Property.id)
-            .filter(Property.landlord_id == current_user.id)
-            .order_by(RentalRequest.id.desc())
-            .all()
+           if current_user.role == "landlord":
+    if hasattr(Property, "landlord_id"):
+        query = query.filter(Property.landlord_id == current_user.id)
+    elif hasattr(Property, "owner_id"):
+        query = query.filter(Property.owner_id == current_user.id)
+    elif hasattr(Property, "landlord_name") and getattr(current_user, "full_name", None):
+        query = query.filter(Property.landlord_name == current_user.full_name)
         )
     return (
         db.query(RentalRequest)

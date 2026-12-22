@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AddisRent — Tenant Portal</title>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #f4f7f7; color: #1a2b2b; }
+    header { background: #fff; padding: 14px 24px; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8e8; }
+    .brand { font-weight: 700; color: #0f766e; font-size: 1.2rem; }
+    .container { max-width: 1000px; margin: 24px auto; padding: 0 16px; }
+    .card { background: #fff; border: 1px solid #e2e8e8; border-radius: 10px; padding: 18px; margin-bottom: 18px; }
+    .btn { background: #0f766e; color: #fff; border: none; border-radius: 6px; padding: 8px 14px; cursor: pointer; font-weight: 600; }
+    .btn-outline { background: #e6f2f1; color: #0f766e; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+    .prop { border: 1px solid #e2e8e8; border-radius: 8px; padding: 14px; }
+    .muted { color: #5f6f6f; font-size: 0.9rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">AddisRent · Tenant Portal</div>
+    <div>
+      <span class="muted">Signed in as <strong>{{ user.full_name }}</strong> (tenant)</span>
+      <button class="btn btn-outline" onclick="logout()" style="margin-left:10px;">Log out</button>
+    </div>
+  </header>
+
+  <div class="container">
+    <div class="card">
+      <h3>Available Properties</h3>
+      <div id="properties" class="grid"><p class="muted">Loading properties...</p></div>
+    </div>
+
+    <div class="card">
+      <h3>My Rental Requests</h3>
+      <div id="requests"><p class="muted">Loading requests...</p></div>
+    </div>
+  </div>
+
+  <script>
+    const token = localStorage.getItem("access_token");
+    if (!token) window.location.href = "/";
+    const headers = { "Authorization": `Bearer ${token}`, "Content-Type": "application/json" };
+
+    function logout() {
+      localStorage.removeItem("access_token");
+      window.location.href = "/";
+    }
+
+    async function loadProperties() {
+      const res = await fetch("/api/properties");
+      const items = await res.json();
+      const box = document.getElementById("properties");
+      if (!items.length) {
+        box.innerHTML = `<p class="muted">No available properties right now.</p>`;
+        return;
+      }
+      box.innerHTML = items.map(p => `
+        <div class="prop">
+          <h4>${p.title}</h4>
+          <p class="muted">${p.sub_city} · ${p.property_type}</p>
+          <p><strong>${p.rent_etb.toLocaleString()} ETB / month</strong></p>
+          <p class="muted">${p.description || ""}</p>
+          <button class="btn" onclick="sendRequest(${p.id})">Request Rental</button>
+        </div>
+      `).join("");
+    }
+
+    async function sendRequest(propertyId) {
+      const res = await fetch("/api/requests", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ property_id: propertyId, message: "Interested in renting this unit." })
+      });
+      if (res.ok) {
+        alert("Rental request submitted.");
+        loadRequests();
+      } else {
+        const err = await res.json();
+        alert(err.detail || "Could not submit request.");
+      }
+    }
+
+    async function loadRequests() {
+      const res = await fetch("/api/requests", { headers });
+      const items = await res.json();
+      const box = document.getElementById("requests");
+      if (!items.length) {
+        box.innerHTML = `<p class="muted">You have not sent any rental requests yet.</p>`;
+        return;
+      }
+      box.innerHTML = items.map(r => `
+        <div class="prop" style="margin-bottom:8px;">
+          <strong>Property #${r.property_id}</strong> — Status: <strong>${r.status}</strong>
+          <div class="muted">${r.message || ""}</div>
+        </div>
+      `).join("");
+    }
+
+    loadProperties();
+    loadRequests();
+  </script>
+</body>
+</html>

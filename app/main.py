@@ -204,7 +204,11 @@ def list_properties(
     max_rent: Optional[int] = Query(default=None, gt=0),
     db: Session = Depends(get_db),
 ):
-    query = db.query(Property).filter(Property.is_available == True)
+    query = db.query(Property)
+    if hasattr(Property, "is_available"):
+        query = query.filter(Property.is_available == True)
+    elif hasattr(Property, "available"):
+        query = query.filter(Property.available == True)
 
     if sub_city and sub_city.lower() != "all":
         query = query.filter(Property.sub_city.ilike(sub_city.strip()))

@@ -247,30 +247,30 @@ def create_property(
 @app.get("/api/requests")
 def list_requests(
     db: Session = Depends(get_db),
+   @app.get("/api/requests")
+def list_requests(
+    db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     if current_user.role == "city_admin":
         return db.query(RentalRequest).order_by(RentalRequest.id.desc()).all()
     if current_user.role == "landlord":
-        return (
-            db.query(RentalRequest)
-            .join(Property, RentalRequest.property_id == Property.id)
-           if current_user.role == "landlord":
-    if hasattr(Property, "landlord_id"):
-        query = query.filter(Property.landlord_id == current_user.id)
-    elif hasattr(Property, "owner_id"):
-        query = query.filter(Property.owner_id == current_user.id)
-    elif hasattr(Property, "landlord_name") and getattr(current_user, "full_name", None):
-        query = query.filter(Property.landlord_name == current_user.full_name)
+        query = db.query(RentalRequest).join(
+            Property, RentalRequest.property_id == Property.id
         )
+        if hasattr(Property, "landlord_id"):
+            query = query.filter(Property.landlord_id == current_user.id)
+        elif hasattr(Property, "owner_id"):
+            query = query.filter(Property.owner_id == current_user.id)
+        elif hasattr(Property, "landlord_name") and getattr(current_user, "full_name", None):
+            query = query.filter(Property.landlord_name == current_user.full_name)
+        return query.order_by(RentalRequest.id.desc()).all()
     return (
         db.query(RentalRequest)
         .filter(RentalRequest.tenant_id == current_user.id)
         .order_by(RentalRequest.id.desc())
         .all()
     )
-
-
 @app.post("/api/requests", status_code=status.HTTP_201_CREATED)
 def create_request(
     payload: RentalRequestCreate,

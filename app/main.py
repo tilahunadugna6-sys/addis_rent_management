@@ -247,9 +247,6 @@ def create_property(
 @app.get("/api/requests")
 def list_requests(
     db: Session = Depends(get_db),
-   @app.get("/api/requests")
-def list_requests(
-    db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
     if current_user.role == "city_admin":

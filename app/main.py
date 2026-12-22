@@ -95,31 +95,36 @@ def health():
 # ---------------------------------------------------------------------------
 @app.get("/", response_class=HTMLResponse)
 def home(request: Request):
-    return templates.TemplateResponse("index.html", {"request": request})
+    return templates.TemplateResponse(
+        request=request,
+        name="index.html",
+        context={},
+    )
 
 
 @app.get("/tenant", response_class=HTMLResponse)
-def tenant_portal(
-    request: Request,
-    user: User = Depends(require_portal_role({"tenant"})),
-):
-    return templates.TemplateResponse("tenant.html", {"request": request, "user": user})
-
+def tenant_portal(request: Request, user: User = Depends(require_portal_role({"tenant"}))):
+    return templates.TemplateResponse(
+        request=request,
+        name="tenant.html",
+        context={"user": user},
+    )
 
 @app.get("/landlord", response_class=HTMLResponse)
-def landlord_portal(
-    request: Request,
-    user: User = Depends(require_portal_role({"landlord"})),
-):
-    return templates.TemplateResponse("landlord.html", {"request": request, "user": user})
-
+def landlord_portal(request: Request, user: User = Depends(require_portal_role({"landlord"}))):
+    return templates.TemplateResponse(
+        request=request,
+        name="landlord.html",
+        context={"user": user},
+    )
 
 @app.get("/admin", response_class=HTMLResponse)
-def admin_portal(
-    request: Request,
-    user: User = Depends(require_portal_role({"city_admin"})),
-):
-    return templates.TemplateResponse("admin.html", {"request": request, "user": user})
+def admin_portal(request: Request, user: User = Depends(require_portal_role({"city_admin"}))):
+    return templates.TemplateResponse(
+        request=request,
+        name="admin.html",
+        context={"user": user},
+    )
 
 
 # ---------------------------------------------------------------------------
